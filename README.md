@@ -88,3 +88,17 @@ driver = webdriver.Chrome(executable_path=chrome_driver_path)
 ```
 
 참고로, 결과 파일이 어떻게 보일지 RedditCrawlerResults.csv 파일을 확인해주세요.
+
+---
+
+## Current status (2026-11)
+
+- **Selenium 4.** `create_driver()` builds the Chrome driver with `Service(executable_path=...)` instead of the removed `webdriver.Chrome(..., executable_path=...)` keyword. `parse_reddit_time()` also accepts fractional seconds / a trailing `Z`.
+- **Output encoding.** `to_csv(..., encoding='utf-8-sig')`, so Excel opens the file without mojibake.
+- **Dataset repair (`clean_results.py`).** Rebuilds `RedditCrawlerResults.csv` from the raw bytes and can be re-run: `python3 clean_results.py --in <old> --out <new>`.
+  - The `癤퓈ost_detail` header was the UTF-8 BOM read as cp949; rows are split on `,Reddit,<score>,<date>,<url>` so the file no longer depends on quote balancing, and it is written as plain UTF-8 (no BOM), so no locale shows a BOM as part of the first column name.
+  - 18 rows that had an unbalanced quote are whole again: **1080 rows, all with 5 fields** (a normal `csv` reader used to return 1097 rows, 18 of them fragments).
+  - 94 bytes of emoji leftovers were dropped and the accented letters that survived (luné, Rosè, æspa) kept.
+  - `07.04.7400` → `2024-04-21` and `16.07.7400` → `2024-04-22`.
+- **Why those two dates.** The file was committed on 2024-04-22 15:52 KST, every thread in it was posted on 2024-04-21/22, and no thread posted on 2024-04-22 contains a `07.04.7400` row — the two broken strings are the two days the comments were collected. The time of day was destroyed with them, so the repaired column is a date.
+- **Live check, 2026-11-27.** Reddit blocks the old flow: `old.reddit.com` answers **403** to plain requests and asks for a login in the browser, and the new UI shows only relative times ("3 years ago"). Re-collecting the comments needs a signed-in Reddit session, so the committed dataset was repaired rather than re-crawled.

@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# 크롤러 실행 중 생기는 파일
+*.log
+chromedriver.log
+*.state.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

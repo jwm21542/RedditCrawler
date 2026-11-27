@@ -4,16 +4,16 @@ from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import Select
+import os
+import shutil
 import time as tm
 import random
 from user_agent import generate_user_agent, generate_navigator
 import pandas as pd
 from tqdm.notebook import tqdm
 from selenium.webdriver.common.by import By
-import os
 from datetime import datetime
 import re
-import pandas as pd
 import numpy as np
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.common.exceptions import WebDriverException
@@ -24,6 +24,41 @@ options.add_argument('--incognito')
 
 #Specify CWD here.
 PATH = ''
+# 결과 CSV 는 한글/이모지가 깨지지 않도록 UTF-8(BOM) 로 씁니다. (Excel 호환)
+CSV_ENCODING = 'utf-8-sig'
+
+# Selenium 4 용 드라이버 생성 함수
+def create_driver(options=None):
+    """Selenium 4 에서 동작하는 Chrome 드라이버를 만듭니다.
+
+    Selenium 4 부터 webdriver.Chrome() 은 executable_path 인자를 받지 않습니다
+    (3.x 코드는 TypeError: __init__() got an unexpected keyword argument
+    'executable_path' 로 죽습니다). 드라이버 경로는 Service 로 넘깁니다.
+    """
+    options = options or webdriver.ChromeOptions()
+    candidates = [PATH and os.path.join(PATH, 'chromedriver'), PATH,
+                  os.environ.get('CHROMEDRIVER_PATH'), shutil.which('chromedriver')]
+    executable = next((p for p in candidates if p and os.path.isfile(p)), None)
+    if executable:
+        service = Service(executable_path=executable)
+    else:
+        try:
+            service = Service(executable_path=ChromeDriverManager().install())
+        except Exception as e:
+            print(f'webdriver-manager unavailable ({e}); falling back to Selenium Manager')
+            service = Service()
+    return webdriver.Chrome(service=service, options=options)
+
+
+def parse_reddit_time(orgTime):
+    """'2024-04-21T23:41:07+00:00' (가끔 소수점 초/ Z 포함) -> 'YYYY-MM-DD HH:MM:SS'."""
+    orgTime = orgTime.strip()
+    try:
+        original_time = datetime.strptime(orgTime, "%Y-%m-%dT%H:%M:%S%z")
+    except ValueError:
+        original_time = datetime.fromisoformat(orgTime.replace('Z', '+00:00'))
+    return original_time.strftime("%Y-%m-%d %H:%M:%S")
+
 
 def lazy_scroll(driver):
     current_height = driver.execute_script('return Math.max( document.body.scrollHeight, document.body.offsetHeight, document.documentElement.clientHeight, document.documentElement.scrollHeight, document.documentElement.offsetHeight );')
@@ -44,7 +79,7 @@ def reddit_scrape(subreddit,driver):
     except WebDriverException:
         tm.sleep(10)
         driver.quit()
-        driver = webdriver.Chrome(options=options, executable_path=ChromeDriverManager().install())
+        driver = create_driver(options)
         driver.get(url)
 
     tm.sleep(5)
@@ -86,7 +121,7 @@ def reddit_scrape(subreddit,driver):
                 tm.sleep(10)
                 driver.quit()
                 #Depending on your OS, you may need to update creating the Driver instance!!
-                driver = webdriver.Chrome(options=options, executable_path=ChromeDriverManager().install())
+                driver = create_driver(options)
                 driver.get(url)
 
                 
@@ -106,8 +141,7 @@ def reddit_scrape(subreddit,driver):
 
                 time = comment.find_element(By.TAG_NAME, 'time')
                 orgTime = time.get_attribute('datetime')
-                original_time = datetime.strptime(orgTime, "%Y-%m-%dT%H:%M:%S%z")
-                formatted_time_str = original_time.strftime("%Y-%m-%d %H:%M:%S")
+                formatted_time_str = parse_reddit_time(orgTime)
 
                 commentBox = element.find_element(By.CLASS_NAME, 'usertext-body')
                 commentText = commentBox.find_elements(By.TAG_NAME, 'p')
@@ -134,7 +168,7 @@ subs = pd.read_excel(PATH + 'SubredditList.xlsx')
 subreddits = subs['url']
 final_df = pd.DataFrame(columns=['post_detail', 'platform', 'post_like', 'post_created_time', 'post_source'])
 for sub in subreddits:
-    driver = webdriver.Chrome(options=options, executable_path=ChromeDriverManager().install())
+    driver = create_driver(options)
     # Construct the URL for the subreddit. You may need to update this if Reddit changes the form of their URL. Also update week to hour, day, year, or all depending on what you need.
     subreddit_url = f'{sub}/top/?t=week'
     print(subreddit_url)
@@ -143,5 +177,4 @@ for sub in subreddits:
     # Append the resulting DataFrame to the final DataFrame
     final_df = pd.concat([final_df, subreddit_df], ignore_index=True)
     driver.quit()
-final_df.to_csv(PATH + 'RedditCrawlerResults.csv', index=False)
-
+final_df.to_csv(PATH + 'RedditCrawlerResults.csv', index=False, encoding=CSV_ENCODING)
