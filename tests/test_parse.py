@@ -10,6 +10,9 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock  # noqa: F401  (used via unittest.mock)
+
+import requests
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -144,6 +147,67 @@ class ListingPagination(unittest.TestCase):
         posts = list(reddit.iter_listing(session, "kpop", "week", max_posts=1, pause=0))
         self.assertEqual(len(posts), 1)
         self.assertEqual(len(session.urls), 1)
+
+
+class ChromeFallback(unittest.TestCase):
+    """When plain HTTP is refused, the session warms up in Chrome once."""
+
+    class FakeDriver:
+        def __init__(self):
+            self.visits = []
+            self.refreshed = 0
+            self.quit_called = False
+
+        def get(self, url):
+            self.visits.append(url)
+
+        def refresh(self):
+            self.refreshed += 1
+
+        def quit(self):
+            self.quit_called = True
+
+        def execute_script(self, script):
+            return ""
+
+    def test_warm_up_and_retry(self):
+        sleep = unittest.mock.patch("RedditCrawler.time.sleep", lambda *_: None)
+        sleep.start()
+        self.addCleanup(sleep.stop)
+        driver = self.FakeDriver()
+        session = reddit.RedditSession(driver=driver, use_http=True, verbose=False)
+
+        class Denied(requests.Session):
+            def get(self, *args, **kwargs):
+                raise requests.ConnectionError("403 from this network")
+
+        session.http = Denied()
+        answers = iter([None, {"kind": "Listing", "data": {"children": [], "after": None}}])
+        session._json_from_page = lambda url: next(answers)
+
+        data = session.get_json("https://www.reddit.com/r/kpop/top/.json?t=week", "kpop")
+        self.assertEqual(data["kind"], "Listing")
+        self.assertEqual(driver.visits, ["https://www.reddit.com/r/kpop/"])
+        self.assertEqual(driver.refreshed, 1)
+        self.assertTrue(session.warmed)
+
+        # a second call reuses the warm session, no extra warm-up navigation
+        answers2 = iter([{"kind": "Listing", "data": {"children": [], "after": None}}])
+        session._json_from_page = lambda url: next(answers2)
+        session.get_json("https://www.reddit.com/r/kpop/top/.json?t=day", "kpop")
+        self.assertEqual(len(driver.visits), 1)
+
+    def test_owned_driver_is_quit(self):
+        driver = self.FakeDriver()
+        session = reddit.RedditSession(driver=driver, use_http=False, verbose=False)
+        session.close()
+        self.assertFalse(driver.quit_called)   # caller owns this driver
+
+        owned = reddit.RedditSession(use_http=False, verbose=False)
+        owned.driver = self.FakeDriver()       # pretend the driver was created
+        self.assertTrue(owned.own_driver)
+        owned.close()
+        self.assertTrue(owned.driver is None)
 
 
 class Saving(unittest.TestCase):
