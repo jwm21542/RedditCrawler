@@ -91,14 +91,74 @@ driver = webdriver.Chrome(executable_path=chrome_driver_path)
 
 ---
 
-## Current status (2026-11)
+## Current status (2026-11-27) — scraping works again
 
-- **Selenium 4.** `create_driver()` builds the Chrome driver with `Service(executable_path=...)` instead of the removed `webdriver.Chrome(..., executable_path=...)` keyword. `parse_reddit_time()` also accepts fractional seconds / a trailing `Z`.
-- **Output encoding.** `to_csv(..., encoding='utf-8-sig')`, so Excel opens the file without mojibake.
-- **Dataset repair (`clean_results.py`).** Rebuilds `RedditCrawlerResults.csv` from the raw bytes and can be re-run: `python3 clean_results.py --in <old> --out <new>`.
-  - The `癤퓈ost_detail` header was the UTF-8 BOM read as cp949; rows are split on `,Reddit,<score>,<date>,<url>` so the file no longer depends on quote balancing, and it is written as plain UTF-8 (no BOM), so no locale shows a BOM as part of the first column name.
-  - 18 rows that had an unbalanced quote are whole again: **1080 rows, all with 5 fields** (a normal `csv` reader used to return 1097 rows, 18 of them fragments).
-  - 94 bytes of emoji leftovers were dropped and the accented letters that survived (luné, Rosè, æspa) kept.
-  - `07.04.7400` → `2024-04-21` and `16.07.7400` → `2024-04-22`.
-- **Why those two dates.** The file was committed on 2024-04-22 15:52 KST, every thread in it was posted on 2024-04-21/22, and no thread posted on 2024-04-22 contains a `07.04.7400` row — the two broken strings are the two days the comments were collected. The time of day was destroyed with them, so the repaired column is a date.
-- **Live check, 2026-11-27.** Reddit blocks the old flow: `old.reddit.com` answers **403** to plain requests and asks for a login in the browser, and the new UI shows only relative times ("3 years ago"). Re-collecting the comments needs a signed-in Reddit session, so the committed dataset was repaired rather than re-crawled.
+The DOM route is dead: `old.reddit.com` answers **403** (login-wall "Blocked" page) and the new
+`www.reddit.com` UI renders only relative times ("6 days ago"), so exact timestamps were gone.
+Reddit's own JSON views work and carry everything the site renders:
+
+```
+https://www.reddit.com/r/<sub>/top.json?t=week&limit=100&after=<fullname>
+https://www.reddit.com/r/<sub>/comments/<id>.json?limit=500&depth=10&sort=top&raw_json=1
+```
+
+- `created_utc` — exact epoch seconds → `post_created_time` as `YYYY-MM-DD HH:MM:SS` (UTC)
+- `score` → `post_like`, `body` → `post_detail`, `permalink` → `post_source`
+- nested `replies` are walked recursively; `more` nodes are counted and reported
+  ("N more comments behind 'load more'"), not silently dropped
+
+**Transport.** Plain `requests` gets 403 from datacenter IPs, while a real Chrome that loads
+`www.reddit.com` (and refreshes once if Reddit shows its login wall) receives the JSON. So
+`RedditSession` tries `requests` first and falls back to Selenium, warming the session on the
+subreddit page before asking for `.json`. A signed-in profile is optional
+(`--profile-dir` / `REDDIT_PROFILE_DIR`); the JSON views also work signed out.
+
+Output keeps the original columns and adds provenance:
+
+```
+post_detail, platform, post_like, post_created_time, post_source,
+author, post_title, subreddit, row_type      # row_type: submission | comment
+```
+
+Each submission contributes one `submission` row (title + self text, its score and timestamp)
+followed by its `comment` rows. `--no-posts` restores the old comments-only shape.
+
+### Usage
+
+```
+pip install -r requirements.txt
+
+python RedditCrawler.py --subs kpop --max-posts 2 --out sample.csv   # live test
+python RedditCrawler.py                                             # SubredditList.xlsx
+python RedditCrawler.py --time day --append                         # add to the existing CSV
+```
+
+`--http` skips Chrome (fast, but Reddit 403s server IPs), `--headful` shows the browser,
+`--max-posts N` caps posts per subreddit.
+
+### The dataset
+
+`RedditCrawlerResults.csv` (the repaired 1,080-row file) is untouched. New collections are written
+to a separate file by default (`--out`), and `--append` merges into an existing file with
+de-duplication on `post_source` + `post_detail`.
+
+### Verified
+
+- 2026-11-27, live in Chrome: `/r/kpop/top.json?t=week` returned posts with `created_utc`
+  (`1795224291` → `2026-11-21 01:24:51`), `score` 1927, `num_comments` 56; the thread JSON for
+  `1y1kjco` returned comments with `body`, `score` 442/432 and exact `created_utc`, plus a
+  `more` node with 23 comments — all parsed by the new code.
+- `python -m tests.test_parse` — 11 checks (thread parsing, nested/`more` handling, timestamps,
+  URL normalisation, append de-duplication) over a trimmed copy of that live JSON.
+- Not verified here: a full run in Chrome, because this box has no Chrome binary; from a
+  datacenter IP both `requests` and `old.reddit.com` are refused (403), which is why the browser
+  path exists.
+
+### 한국어 요약
+
+- `old.reddit.com` DOM 수집은 403/상대시간 때문에 더 이상 쓸 수 없습니다. Reddit JSON 뷰
+  (`/r/<sub>/top.json`, `/r/<sub>/comments/<id>.json`)로 바꿨고, 정확한 시각·점수·본문·URL을 그대로 받습니다.
+- 서버 IP에서는 `requests` 가 403 이라, 실제 Chrome 이 www.reddit.com 을 한 번 열고(필요하면 새로고침)
+  JSON 을 읽는 방식을 기본으로 합니다. 로그인 프로필은 선택 사항입니다.
+- 댓글 트리는 재귀적으로 모두 긁고, "load more" 뒤에 남은 댓글 수는 로그로 알려 줍니다.
+- 기존 `RedditCrawlerResults.csv`(1,080행)는 건드리지 않고 새 파일로 저장합니다.

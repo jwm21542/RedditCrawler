@@ -1,0 +1,114 @@
+[
+  {
+    "kind": "Listing",
+    "data": {
+      "after": null,
+      "dist": 1,
+      "children": [
+        {
+          "kind": "t3",
+          "data": {
+            "subreddit": "kpop",
+            "title": "VIVIZ (Eunha, SinB, Umji) have won the first trial of the lawsuit against Big Planet Made Entertainment for the termination of their exclusive contracts and the settlement of payments",
+            "selftext": "",
+            "id": "1y1kjco",
+            "name": "t3_1y1kjco",
+            "author": "CherryBlossomEnding",
+            "created_utc": 1795224291.0,
+            "score": 1927,
+            "num_comments": 56,
+            "permalink": "/r/kpop/comments/1y1kjco/viviz_eunha_sinb_umji_have_won_the_first_trial_of/",
+            "url": "https://mbiz.heraldcorp.com/article/10944570",
+            "stickied": false
+          }
+        }
+      ],
+      "before": null
+    }
+  },
+  {
+    "kind": "Listing",
+    "data": {
+      "after": null,
+      "dist": null,
+      "children": [
+        {
+          "kind": "t1",
+          "data": {
+            "subreddit": "kpop",
+            "id": "19sy4u4lv7wyt",
+            "name": "t1_19sy4u4lv7wyt",
+            "author": "daltorak",
+            "created_utc": 1795224934.0,
+            "score": 444,
+            "depth": 0,
+            "permalink": "/r/kpop/comments/1y1kjco/viviz_eunha_sinb_umji_have_won_the_first_trial_of/19sy4u4lv7wyt/",
+            "body": ">재판부는 가수의 연예활동이 일반 상품처럼 보관했다가 나중에 공급할 수 있는 성격이 아니라는 점도 강조했다.\n\nAhhh, this is a fabulous point to make -- the judge is saying that an agency can't treat idols like ordinary goods, put them on a shelf, and then take them off the shelf later when convenient.\n\nIn other words, there's no such thing as a \"dungeon\".",
+            "replies": {
+              "kind": "Listing",
+              "data": {
+                "dist": null,
+                "children": [
+                  {
+                    "kind": "t1",
+                    "data": {
+                      "subreddit": "kpop",
+                      "id": "19sy88090oof4",
+                      "name": "t1_19sy88090oof4",
+                      "author": "ricozee",
+                      "created_utc": 1795229488.0,
+                      "score": 125,
+                      "depth": 1,
+                      "permalink": "/r/kpop/comments/1y1kjco/viviz_eunha_sinb_umji_have_won_the_first_trial_of/19sy88090oof4/",
+                      "body": "Been saying that for years. It's not fair to maintain exclusivity when you aren't providing opportunities.\u00a0\n\nCompanies make damn sure the idol fulfills their obligations. Someone needs to make sure the company is doing their part as well.",
+                      "replies": {
+                        "kind": "Listing",
+                        "data": {
+                          "dist": null,
+                          "children": [
+                            {"kind": "more", "data": {"count": 0, "name": "t1__", "id": "_", "parent_id": "t1_19sy88090oof4", "depth": 2, "children": []}}
+                          ],
+                          "before": null,
+                          "after": null
+                        }
+                      }
+                    }
+                  }
+                ],
+                "before": null,
+                "after": null
+              }
+            }
+          }
+        },
+        {
+          "kind": "t1",
+          "data": {
+            "subreddit": "kpop",
+            "id": "19sy4honnznoj",
+            "name": "t1_19sy4honnznoj",
+            "author": "hydranoid1996",
+            "created_utc": 1795224469.0,
+            "score": 427,
+            "depth": 0,
+            "permalink": "/r/kpop/comments/1y1kjco/viviz_eunha_sinb_umji_have_won_the_first_trial_of/19sy4honnznoj/",
+            "body": "Now give them back their name ",
+            "replies": ""
+          }
+        },
+        {
+          "kind": "more",
+          "data": {
+            "count": 23,
+            "name": "t1_19sy5ixedq5yd",
+            "id": "19sy5ixedq5yd",
+            "parent_id": "t3_1y1kjco",
+            "depth": 0,
+            "children": ["19sy5ixedq5yd", "19sy4uu5f39gg", "19syuq2vqyeu8"]
+          }
+        }
+      ],
+      "before": null
+    }
+  }
+]
