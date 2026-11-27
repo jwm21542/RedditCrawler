@@ -396,6 +396,13 @@ def main(argv=None) -> int:
 
     session = RedditSession(use_http=not args.http, headless=not args.headful,
                             profile_dir=args.profile_dir)
+    if not args.http:
+        try:   # fail early with a readable message instead of a traceback
+            session._driver()
+        except RuntimeError as exc:
+            print(f"!! {exc}")
+            print("   (--http skips Chrome but Reddit refuses datacenter IPs)")
+            return 2
     try:
         frames = []
         for sub in subs:
