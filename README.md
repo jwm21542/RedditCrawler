@@ -148,8 +148,9 @@ de-duplication on `post_source` + `post_detail`.
   (`1795224291` → `2026-11-21 01:24:51`), `score` 1927, `num_comments` 56; the thread JSON for
   `1y1kjco` returned comments with `body`, `score` 442/432 and exact `created_utc`, plus a
   `more` node with 23 comments — all parsed by the new code.
-- `python -m tests.test_parse` — 11 checks (thread parsing, nested/`more` handling, timestamps,
-  URL normalisation, append de-duplication) over a trimmed copy of that live JSON.
+- `python -m tests.test_parse` — 15 checks: thread parsing, nested replies and `more` nodes,
+  timestamps, URL normalisation, listing pagination via `after`, the Chrome fallback/warm-up,
+  append de-duplication — over a trimmed copy of that live JSON.
 - Not verified here: a full run in Chrome, because this box has no Chrome binary; from a
   datacenter IP both `requests` and `old.reddit.com` are refused (403), which is why the browser
   path exists.
